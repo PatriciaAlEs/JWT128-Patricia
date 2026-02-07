@@ -18,6 +18,7 @@ api = Blueprint('api', __name__)
 CORS(api)
 
 
+
 @api.route('/hello', methods=['POST', 'GET'])
 def handle_hello():
     response_body = {
@@ -61,9 +62,23 @@ def login():
         return jsonify({'error': 'Invalid user or password'}), 400
     
     if user.check_password(password):
-        return jsonify({'msg': 'Login succesfully!'}), 200
+        access_token = create_access_token(identity=str(user.id))
+        
+        return jsonify({'msg': 'Login succesfully!', 'token': access_token}), 200
     else:
         return jsonify({'error': 'Invalid user or password'}), 400
+
+
+@api.route("/private", methods=["GET"])
+@jwt_required()
+def get_private():
+    # Access the identity of the current user with get_jwt_identity
+    current_user = get_jwt_identity()
+    user = db.session.get(User, int(current_user))
+    if not user:
+        return jsonify({'error': 'User not found'}), 400
+    db.session.commit()
+    return jsonify({'msg': 'Login succesfully!', 'user': current_user, 'email' : user.email}), 200
 
 
 
